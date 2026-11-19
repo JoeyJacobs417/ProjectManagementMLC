@@ -47,7 +47,7 @@
     const statusOptions = STATUS_OPTIONS.map((o) =>
       `<option value="${o.value}" ${o.value === project.status ? 'selected' : ''}>${o.label}</option>`).join('');
     const managerOptions = `<option value="">— Geen —</option>` + managers.map((m) =>
-      `<option value="${m.id}" ${m.id === project.manager_id ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.email)})</option>`).join('');
+      `<option value="${m.id}" ${m.id === project.manager_id ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.email)})${m.role === 'external' ? ' — extern' : ''}</option>`).join('');
     const canEditManager = me.role === 'admin';
     const canDelete = me.role === 'admin';
     const contactRows = (project.contacts && project.contacts.length ? project.contacts : [{ name: '', email: '', receives_threshold_mails: false, language: 'nl' }]).map((c) => `

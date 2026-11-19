@@ -8,6 +8,7 @@ import {
   logout,
   currentUser,
   ensureInitialAdmin,
+  ROLE_EXTERNAL,
 } from '../../lib/auth.js';
 
 export default async function handler(req, res) {
@@ -25,7 +26,7 @@ export default async function handler(req, res) {
       return;
     }
     const user = await getUserByEmail(email);
-    if (!user || !user.active || !(await verifyPassword(password, user.password_hash))) {
+    if (!user || !user.active || user.role === ROLE_EXTERNAL || !(await verifyPassword(password, user.password_hash))) {
       res.status(401).json({ error: 'Onjuiste inloggegevens' });
       return;
     }

@@ -3,7 +3,7 @@
 //   { action: "reset", password }         - wachtwoord resetten
 //   { action: "rename", name }             - naam wijzigen
 //   { action: "change_role", role }        - rol wijzigen (admin <-> projectmanager)
-import { requireAdmin, hashPassword, ROLE_ADMIN, ROLE_PM } from '../../../lib/auth.js';
+import { requireAdmin, hashPassword, ROLE_ADMIN, ROLE_PM, ROLE_EXTERNAL } from '../../../lib/auth.js';
 import { getUserById, saveUser, listUsers } from '../../../lib/db.js';
 
 export default async function handler(req, res) {
@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     res.status(404).json({ error: 'Niet gevonden' });
     return;
   }
-  const { action, password, name, role } = req.body || {};
+  const { action, password, name, role, language } = req.body || {};
 
   if (action === 'toggle') {
     if (user.id === admin.id) {
@@ -32,6 +32,10 @@ export default async function handler(req, res) {
   }
 
   if (action === 'reset') {
+    if (user.role === ROLE_EXTERNAL) {
+      res.status(400).json({ error: 'Een externe projectmanager heeft geen wachtwoord' });
+      return;
+    }
     if (!password) {
       res.status(400).json({ error: 'password ontbreekt' });
       return;
@@ -55,6 +59,10 @@ export default async function handler(req, res) {
   }
 
   if (action === 'change_role') {
+    if (user.role === ROLE_EXTERNAL) {
+      res.status(400).json({ error: 'De rol van een externe projectmanager kan niet gewijzigd worden — maak een nieuwe gebruiker aan.' });
+      return;
+    }
     const newRole = String(role || '').trim();
     if (newRole !== ROLE_ADMIN && newRole !== ROLE_PM) {
       res.status(400).json({ error: 'Ongeldige rol' });
@@ -84,6 +92,17 @@ export default async function handler(req, res) {
     user.role = newRole;
     await saveUser(user);
     res.status(200).json({ ok: true, role: user.role });
+    return;
+  }
+
+  if (action === 'set_language') {
+    if (user.role !== ROLE_EXTERNAL) {
+      res.status(400).json({ error: 'Taal is alleen instelbaar voor externe projectmanagers' });
+      return;
+    }
+    user.language = String(language || 'nl').toLowerCase() === 'en' ? 'en' : 'nl';
+    await saveUser(user);
+    res.status(200).json({ ok: true, language: user.language });
     return;
   }
 

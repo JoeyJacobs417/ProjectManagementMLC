@@ -114,8 +114,13 @@
         <label>Rol<select name="role">
           <option value="projectmanager">Projectmanager</option>
           <option value="admin">Admin</option>
+          <option value="external">Externe projectmanager (geen login)</option>
         </select></label>
-        <label>Wachtwoord<input type="password" name="password" required></label>
+        <label id="pwLabel">Wachtwoord<input type="password" name="password" required></label>
+        <label id="langLabel" style="display:none">Taal mails<select name="language">
+          <option value="nl">Nederlands</option>
+          <option value="en">English</option>
+        </select></label>
       </div>
       <button class="btn btn-primary" type="submit">Aanmaken</button>
     </form>
@@ -292,18 +297,24 @@
                 <button class="btn btn-ghost" data-action="rename" data-id="${u.id}">Hernoem</button>
               </td>
               <td>${escapeHtml(u.email)}</td>
-              <td>
+              <td>${u.role === 'external' ? `
+                <span>Extern (geen login)</span>
+                <select data-lang="${u.id}" title="Taal van de mails">
+                  <option value="nl" ${u.language !== 'en' ? 'selected' : ''}>NL</option>
+                  <option value="en" ${u.language === 'en' ? 'selected' : ''}>EN</option>
+                </select>
+                <button class="btn btn-ghost" data-action="set_language" data-id="${u.id}">Taal opslaan</button>` : `
                 <select data-role="${u.id}">
                   <option value="projectmanager" ${u.role === 'projectmanager' ? 'selected' : ''}>Projectmanager</option>
                   <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
                 </select>
-                <button class="btn btn-ghost" data-action="change_role" data-id="${u.id}">Wijzig rol</button>
+                <button class="btn btn-ghost" data-action="change_role" data-id="${u.id}">Wijzig rol</button>`}
               </td>
               <td>${u.active ? 'Ja' : 'Nee'}</td>
               <td class="actions">
                 <button class="btn btn-ghost" data-action="toggle" data-id="${u.id}">${u.active ? 'Deactiveren' : 'Activeren'}</button>
-                <input type="password" placeholder="nieuw wachtwoord" data-pw="${u.id}">
-                <button class="btn btn-ghost" data-action="reset" data-id="${u.id}">Reset</button>
+                ${u.role === 'external' ? '' : `<input type="password" placeholder="nieuw wachtwoord" data-pw="${u.id}">
+                <button class="btn btn-ghost" data-action="reset" data-id="${u.id}">Reset</button>`}
               </td>
             </tr>`).join('')}
         </tbody>
@@ -325,6 +336,10 @@
             await apiSend(`/api/admin/users/${id}`, 'PATCH', { action: 'rename', name });
             toast('Naam aangepast', 'success');
             await refreshUsers();
+          } else if (action === 'set_language') {
+            const language = document.querySelector(`select[data-lang="${id}"]`).value;
+            await apiSend(`/api/admin/users/${id}`, 'PATCH', { action: 'set_language', language });
+            toast('Taal opgeslagen', 'success');
           } else if (action === 'change_role') {
             const role = document.querySelector(`select[data-role="${id}"]`).value;
             const r = await apiSend(`/api/admin/users/${id}`, 'PATCH', { action: 'change_role', role });
@@ -341,16 +356,27 @@
   }
   await refreshUsers();
 
+  const newUserForm = document.getElementById('newUserForm');
+  function syncRoleFields() {
+    const ext = newUserForm.elements.role.value === 'external';
+    document.getElementById('pwLabel').style.display = ext ? 'none' : '';
+    newUserForm.elements.password.required = !ext;
+    document.getElementById('langLabel').style.display = ext ? '' : 'none';
+  }
+  newUserForm.elements.role.addEventListener('change', syncRoleFields);
+  syncRoleFields();
+
   document.getElementById('newUserForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = new FormData(e.target);
     try {
       await apiSend('/api/admin/users', 'POST', {
         name: f.get('name'), email: f.get('email'),
-        role: f.get('role'), password: f.get('password'),
+        role: f.get('role'), password: f.get('password'), language: f.get('language'),
       });
       toast('Gebruiker aangemaakt', 'success');
       e.target.reset();
+      syncRoleFields();
       await refreshUsers();
     } catch (err) { toast(err.message, 'error'); }
   });

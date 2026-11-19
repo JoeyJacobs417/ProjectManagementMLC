@@ -9,6 +9,9 @@ Project management webapp:
   en welke nieuwe (future) projecten aan ze zijn toegewezen.
 - **Status** per project: In progress / On hold / Done / Future.
 - Inloggen als **Admin** of **Projectmanager** (PM ziet alleen eigen projecten).
+- **Externe projectmanager** (Instellingen → Gebruikers): heeft geen account/wachtwoord en kan niet
+  inloggen, maar kan wel aan een project worden toegewezen en ontvangt de project-mails
+  (drempels, inactiviteit, deadlines) in de gekozen taal (NL/EN).
 - Automatische waarschuwings-mails via **Resend**:
   - Bij overschrijden van configureerbare uren-drempels (waarschuwing / kritiek / overschreden).
   - Bij weer geschreven uren na inactiviteit op een project (configureerbare drempel in dagen).
