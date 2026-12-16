@@ -13,5 +13,11 @@
     "api/cron/sync.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/agent/:resource",
+      "destination": "/api/projects?agent_resource=:resource"
+    }
+  ]
 }

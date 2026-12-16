@@ -206,7 +206,7 @@ Claude-agents lezen de projectdata via `GET /api/agent/<resource>`. De API kan *
 2. Zet hem in Coolify als env-var `AGENT_API_KEY` en redeploy.
 3. Vul dezelfde sleutel in bij de Claude-extensie "MLC tools" (Instellingen → Extensies). Nooit in een chat plakken.
 
-Verzoeken sturen `Authorization: Bearer <AGENT_API_KEY>`.
+Verzoeken sturen `Authorization: Bearer <AGENT_API_KEY>`. De code staat in `lib/agent-api.js` (geen eigen bestand onder `api/`, want Vercel Hobby staat max. 12 functies toe); op Vercel wordt `/api/agent/:resource` via `vercel.json` herschreven naar `api/projects`.
 
 | Resource | Wat |
 |---|---|

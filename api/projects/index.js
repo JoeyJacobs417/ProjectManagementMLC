@@ -18,6 +18,7 @@ import {
   getSettings,
 } from '../../lib/db.js';
 import { logActivity } from '../../lib/activity.js';
+import agentApi from '../../lib/agent-api.js';
 
 const kv = Redis.fromEnv();
 const VALID_STATUSES = ['in_progress', 'on_hold', 'done', 'future', 'recurring'];
@@ -229,6 +230,8 @@ function trimForPlanning(p, cutoffIso) {
 }
 
 export default async function handler(req, res) {
+  // Read-only agent-API (Bearer AGENT_API_KEY); op Vercel via rewrite van /api/agent/:resource.
+  if (req.query && req.query.agent_resource) return agentApi(req, res);
   const user = await requireUser(req, res);
   if (!user) return;
 

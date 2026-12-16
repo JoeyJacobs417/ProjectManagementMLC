@@ -24,7 +24,7 @@ import projectsSyncAll from './api/projects/sync-all.js';
 import projectById from './api/projects/[id]/index.js';
 import projectHours from './api/projects/[id]/hours.js';
 import projectSync from './api/projects/[id]/sync.js';
-import agentResource from './api/agent/[resource].js';
+import agentResource from './lib/agent-api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
