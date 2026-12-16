@@ -24,6 +24,7 @@ import projectsSyncAll from './api/projects/sync-all.js';
 import projectById from './api/projects/[id]/index.js';
 import projectHours from './api/projects/[id]/hours.js';
 import projectSync from './api/projects/[id]/sync.js';
+import agentResource from './lib/agent-api.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -55,6 +56,8 @@ app.all('/api/admin/users', wrap(adminUsers));
 app.all('/api/admin/users/:id', mergeParams, wrap(adminUserById));
 app.all('/api/cron/sync', wrap(cronSync));
 app.all('/api/moneybird/:resource', mergeParams, wrap(moneybirdResource));
+// Read-only agent-API (Bearer AGENT_API_KEY) voor de MLC Team-plugin.
+app.all('/api/agent/:resource', mergeParams, wrap(agentResource));
 app.all('/api/projects', wrap(projectsIndex));
 app.all('/api/projects/parse-pdf', wrap(projectsParsePdf));
 app.all('/api/projects/sync-all', wrap(projectsSyncAll));
