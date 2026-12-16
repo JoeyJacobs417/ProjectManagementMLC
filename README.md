@@ -196,3 +196,26 @@ project-manager/
 | `alerts_sent`                      | dedupe drempel-mails per (project, level)               |
 | `inactivity_alerts_sent`           | dedupe inactiviteit-mails per (project, user, datum)    |
 | `session:<token>`                  | actieve sessie, TTL 7 dagen                             |
+
+## Agent-API (read-only, voor de MLC Team-plugin)
+
+Claude-agents lezen de projectdata via `GET /api/agent/<resource>`. De API kan **niets wijzigen**
+(alleen GET) en staat uit tot je een sleutel instelt.
+
+1. Maak een lange willekeurige sleutel (minimaal 32 tekens), bv. `openssl rand -hex 32`.
+2. Zet hem in Coolify als env-var `AGENT_API_KEY` en redeploy.
+3. Vul dezelfde sleutel in bij de Claude-extensie "MLC tools" (Instellingen → Extensies). Nooit in een chat plakken.
+
+Verzoeken sturen `Authorization: Bearer <AGENT_API_KEY>`.
+
+| Resource | Wat |
+|---|---|
+| `projects?status=in_progress,on_hold&poc=1&client=<naam>` | Projecten met uren tegenover budget, volgende deadline, sentiment |
+| `project?id=<id>` of `?name=<deel van naam>` | Eén project: uren per medewerker en per maand, deadlines, notities, recente uren |
+| `signals?deadline_days=14&inactive_days=30` | Aandachtspunten: budget (bijna) op, deadlines, stilstand, sentiment, POC-besluit |
+| `planning?weeks=8` | Per medewerker: capaciteit, vakanties, geplande uren per week |
+| `hours?from=YYYY-MM-DD&to=YYYY-MM-DD` | Geschreven uren per project en medewerker in een periode |
+| `clients` | Klanten met contactpersonen en projecten |
+| `targets` | Omzettargets per maand |
+
+Sleutel intrekken: verwijder of wijzig `AGENT_API_KEY` en redeploy.

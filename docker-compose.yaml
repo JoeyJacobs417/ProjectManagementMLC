@@ -40,6 +40,8 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY}
       RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL}
       CRON_SECRET: ${CRON_SECRET}
+      # Read-only agent-API voor de MLC Team-plugin; leeg = uitgeschakeld.
+      AGENT_API_KEY: ${AGENT_API_KEY:-}
     expose:
       - "3000"
     depends_on:
