@@ -18,6 +18,7 @@ import {
 } from '../../../lib/db.js';
 import { diffProjectActivity, appendActivity, logActivity } from '../../../lib/activity.js';
 import { mergeLockedAllocations } from '../../../lib/planning-lock.js';
+import { fetchProject } from '../../../lib/moneybird.js';
 
 const VALID_STATUSES = ['in_progress', 'on_hold', 'done', 'future', 'recurring'];
 const VALID_MODULES = ['PowerImprove', 'PowerClass', 'PowerText', 'PowerImage', 'PowerRelate', 'Project'];
@@ -161,6 +162,21 @@ function modulesOf(p) {
   return [];
 }
 
+// Naam van het gekoppelde Moneybird-project (alleen om te tonen). Eerst uit de gesynchroniseerde
+// uren, anders (nog geen uren) rechtstreeks uit Moneybird.
+async function moneybirdProjectName(project, entries) {
+  const mbId = String(project.moneybird_project_id || '');
+  if (!mbId) return null;
+  const fromEntry = entries.find((e) => String(e.moneybird_project_id) === mbId && e.moneybird_project_name);
+  if (fromEntry) return fromEntry.moneybird_project_name;
+  try {
+    return (await fetchProject(mbId))?.name || null;
+  } catch (err) {
+    console.error(`Moneybird-projectnaam ophalen mislukt voor ${project.id}: ${err.message}`);
+    return null;
+  }
+}
+
 async function buildDetail(project) {
   const entries = await listTimeEntries(project.id);
   const hoursUsed = entries.reduce((a, e) => a + (Number(e.hours) || 0), 0);
@@ -177,6 +193,7 @@ async function buildDetail(project) {
   const mods = modulesOf(project);
   return {
     ...project,
+    moneybird_project_name: await moneybirdProjectName(project, entries),
     status: project.status || 'in_progress',
     modules: mods,
     module: mods[0] || '',
