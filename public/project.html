@@ -76,6 +76,10 @@
 
     const projectModules = project.modules || [];
 
+    const mbProjectLabel = project.moneybird_project_id
+      ? (project.moneybird_project_name || `Naam niet beschikbaar (ID ${project.moneybird_project_id})`)
+      : 'Niet gekoppeld';
+
     const notesHtml = (project.notes && project.notes.length > 0)
       ? [...project.notes].reverse().map((n) => `
           <div style="border-top:1px solid var(--border); padding:.6rem 0">
@@ -170,6 +174,9 @@
         </div>
         <div class="card-static">
           <h3 style="margin-top:0">Uren & Planning</h3>
+          <label style="display:block; margin-bottom:.75rem"><strong>Gekoppeld Moneybird-project</strong>
+            <input type="text" disabled value="${escapeHtml(mbProjectLabel)}" style="display:block; width:100%; margin-top:.25rem; background:#f3f4f6; color:#6b7280; cursor:not-allowed">
+          </label>
           <p><strong>Verbruikt:</strong> ${project.hours_used.toFixed(1)} uur</p>
           <p><strong>Beschikbaar:</strong> ${(project.available_hours || 0).toFixed(1)} uur</p>
           <p><strong>Uurtarief:</strong> € ${(project.hourly_rate || 0).toFixed(2)}</p>
@@ -257,6 +264,7 @@
 
       ${(project.team_stats && project.team_stats.length) ? `
         <h2>Uren per teamlid</h2>
+        <p class="subtle">Geschreven op Moneybird-project: ${escapeHtml(mbProjectLabel)}</p>
         <table class="table">
           <thead><tr><th>Medewerker</th><th>Uren</th></tr></thead>
           <tbody>
