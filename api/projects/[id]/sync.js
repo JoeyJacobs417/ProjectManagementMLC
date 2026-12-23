@@ -24,8 +24,8 @@ export default async function handler(req, res) {
     return;
   }
   try {
-    const count = await syncProject(project);
-    res.status(200).json({ ok: true, count });
+    const count = await syncProject(project, { force: req.query.force === '1' });
+    res.status(200).json({ ok: true, count, warning: project.sync_warning || null });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

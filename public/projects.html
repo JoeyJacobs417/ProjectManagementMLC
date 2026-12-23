@@ -37,6 +37,14 @@
         <label style="display:inline-flex; align-items:center; gap:.3rem; font-weight:400"><input type="checkbox" data-status="recurring" style="width:auto"> Recurring</label>
       </div>
       <label style="display:flex; flex-direction:row; align-items:center; gap:.4rem; margin:0; font-weight:500">
+        Module:
+        <select id="filterModule" style="width:auto"></select>
+      </label>
+      <label style="display:flex; flex-direction:row; align-items:center; gap:.4rem; margin:0; font-weight:500" id="filterManagerWrap">
+        PM:
+        <select id="filterManager" style="width:auto"></select>
+      </label>
+      <label style="display:flex; flex-direction:row; align-items:center; gap:.4rem; margin:0; font-weight:500">
         <input type="checkbox" id="filterPoc" style="width:auto"> Alleen POC
       </label>
       <span class="subtle" id="filterCount"></span>
@@ -64,6 +72,7 @@
     const pResp = await apiGet('/api/projects');
     projects = pResp.projects;
     updateSyncInfo();
+    fillManagerOptions();
     render();
   }
 
@@ -104,6 +113,13 @@
   const STORAGE_QUERY = 'pm_projects_query';
   const STORAGE_SORT_DIR = 'pm_projects_pct_sort_dir';
   const STORAGE_POC = 'pm_projects_filter_poc';
+  const STORAGE_MODULE = 'pm_projects_filter_module';
+  const STORAGE_MANAGER = 'pm_projects_filter_manager';
+  const MODULE_OPTIONS = ['PowerImprove', 'PowerClass', 'PowerText', 'PowerImage', 'PowerRelate', 'Project'];
+  const MODULE_MULTI = '__multi__';   // projecten met meerdere modules (getoond als "PowerSuite")
+  const MANAGER_NONE = '__none__';    // projecten zonder projectmanager
+  const filterModule = document.getElementById('filterModule');
+  const filterManager = document.getElementById('filterManager');
   const statusCheckboxes = Array.from(document.querySelectorAll('input[data-status]'));
   const search = document.getElementById('searchInput');
   const filterPoc = document.getElementById('filterPoc');
@@ -111,6 +127,23 @@
   for (const cb of statusCheckboxes) cb.checked = savedStatuses.includes(cb.dataset.status);
   search.value = sessionStorage.getItem(STORAGE_QUERY) || '';
   filterPoc.checked = sessionStorage.getItem(STORAGE_POC) === '1';
+  // Module-dropdown is statisch; de PM-dropdown wordt gevuld zodra de projecten geladen zijn.
+  filterModule.innerHTML = '<option value="">Alle modules</option>'
+    + MODULE_OPTIONS.map((m) => `<option value="${m}">${m}</option>`).join('')
+    + `<option value="${MODULE_MULTI}">PowerSuite (meerdere modules)</option>`;
+  filterModule.value = sessionStorage.getItem(STORAGE_MODULE) || '';
+  function fillManagerOptions() {
+    const names = [...new Set(projects.map((p) => p.manager_name).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    const hasNone = projects.some((p) => !p.manager_name);
+    filterManager.innerHTML = '<option value="">Alle PM\'s</option>'
+      + names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')
+      + (hasNone ? `<option value="${MANAGER_NONE}">Geen PM</option>` : '');
+    const saved = sessionStorage.getItem(STORAGE_MANAGER) || '';
+    filterManager.value = Array.from(filterManager.options).some((o) => o.value === saved) ? saved : '';
+    // Een niet-admin ziet alleen eigen projecten: PM-filter heeft dan geen nut.
+    document.getElementById('filterManagerWrap').style.display = names.length + (hasNone ? 1 : 0) > 1 ? '' : 'none';
+  }
   // 0 = niet sorteren, 1 = oplopend, -1 = aflopend
   let pctSortDir = Number(sessionStorage.getItem(STORAGE_SORT_DIR)) || 0;
 
@@ -151,6 +184,10 @@
     const selectedStatuses = statusCheckboxes.filter((cb) => cb.checked).map((cb) => cb.dataset.status);
     const q = search.value.trim().toLowerCase();
     const onlyPoc = filterPoc.checked;
+    const modFilter = filterModule.value;
+    const mgrFilter = filterManager.value;
+    sessionStorage.setItem(STORAGE_MODULE, modFilter);
+    sessionStorage.setItem(STORAGE_MANAGER, mgrFilter);
     sessionStorage.setItem(STORAGE_STATUS, selectedStatuses.join(','));
     sessionStorage.setItem(STORAGE_QUERY, q);
     sessionStorage.setItem(STORAGE_POC, onlyPoc ? '1' : '0');
@@ -159,6 +196,13 @@
       // Geen status aangevinkt = alle statussen tonen.
       if (selectedStatuses.length > 0 && !selectedStatuses.includes(p.status || 'in_progress')) return false;
       if (onlyPoc && !p.is_poc) return false;
+      if (modFilter) {
+        const mods = p.modules || [];
+        if (modFilter === MODULE_MULTI ? mods.length < 2 : !mods.includes(modFilter)) return false;
+      }
+      if (mgrFilter) {
+        if (mgrFilter === MANAGER_NONE ? !!p.manager_name : p.manager_name !== mgrFilter) return false;
+      }
       if (!matchSearch(p, q)) return false;
       return true;
     });
@@ -231,6 +275,8 @@
   statusCheckboxes.forEach((cb) => cb.addEventListener('change', render));
   search.addEventListener('input', render);
   filterPoc.addEventListener('change', render);
+  filterModule.addEventListener('change', render);
+  filterManager.addEventListener('change', render);
   await loadAll();
 </script>
 </body></html>

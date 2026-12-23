@@ -229,6 +229,23 @@ export function activityDescription(entry) {
   return label;
 }
 
+// Rode balk op elke pagina als de Moneybird-sync niet te vertrouwen is.
+async function showSyncWarning(topbar) {
+  let status;
+  try { status = await apiGet('/api/sync-log'); } catch { return; }
+  if (status.level === 'ok') return;
+  const red = status.level === 'error';
+  const shown = status.problems.slice(0, 3);
+  const more = status.problems.length - shown.length;
+  const bar = document.createElement('div');
+  bar.setAttribute('role', 'alert');
+  bar.style.cssText = `padding:.75rem 1.25rem; font-size:.92rem; color:#fff; background:${red ? '#b91c1c' : '#b45309'}`;
+  bar.innerHTML = `<strong>${red ? '⚠ Let op: de uren in de tool kloppen mogelijk niet.' : 'Sync nog niet gecontroleerd.'}</strong>
+    ${shown.map((p) => `<div>${escapeHtml(p)}</div>`).join('')}
+    <a href="/logboek.html" style="color:#fff; text-decoration:underline">${more > 0 ? `Nog ${more} meer — ` : ''}Bekijk het logboek</a>`;
+  topbar.after(bar);
+}
+
 export async function renderTopbar(activePath) {
   const me = await apiGet('/api/auth/me').catch(() => null);
   if (!me) return null;
@@ -238,6 +255,7 @@ export async function renderTopbar(activePath) {
     { href: '/projects.html', label: 'Projecten' },
     { href: '/planning.html', label: 'Planning' },
     { href: '/medewerkers.html', label: 'Medewerkers' },
+    { href: '/logboek.html', label: 'Logboek' },
   ];
   if (isAdmin) links.push({ href: '/omzet.html', label: 'Omzet' });
   if (isAdmin) links.push({ href: '/admin-settings.html', label: 'Instellingen' });
@@ -261,6 +279,7 @@ export async function renderTopbar(activePath) {
       await apiSend('/api/auth/logout', 'POST');
       location.href = '/login.html';
     };
+    showSyncWarning(topbar);
   }
   return me.user;
 }

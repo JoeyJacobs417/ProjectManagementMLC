@@ -363,8 +363,11 @@
 
     document.getElementById('syncBtn').onclick = async () => {
       try {
-        const r = await apiSend(`/api/projects/${encodeURIComponent(id)}/sync`, 'POST');
-        toast(`${r.count} entries gesynchroniseerd`, 'success');
+        let r = await apiSend(`/api/projects/${encodeURIComponent(id)}/sync`, 'POST');
+        if (r.warning && confirm(`Moneybird geeft 0 uren terug, terwijl er ${r.warning.previous_hours} uur stond. De oude uren zijn bewaard.\n\nWeet je zeker dat de uren echt verwijderd zijn en wil je ze ook hier wissen?`)) {
+          r = await apiSend(`/api/projects/${encodeURIComponent(id)}/sync?force=1`, 'POST');
+        }
+        toast(r.warning ? 'Moneybird gaf geen uren terug; oude uren bewaard' : `${r.count} entries gesynchroniseerd`, r.warning ? 'error' : 'success');
         setTimeout(() => location.reload(), 800);
       } catch (err) { toast(err.message, 'error'); }
     };

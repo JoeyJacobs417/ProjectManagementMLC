@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="nl"><head>
+<meta charset="utf-8"><title>Logboek — Projectmanager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<header class="topbar" id="topbar"></header>
+<main class="container">
+  <h1>Logboek</h1>
+  <p class="subtle">Controles op de Moneybird-sync, nieuwste bovenaan.</p>
+  <div class="card-static" id="log"><p class="subtle">Laden…</p></div>
+</main>
+<script type="module">
+  import { apiGet, renderTopbar, escapeHtml, fmtDate, fmtDateTime } from '/app.js';
+  await renderTopbar('/logboek.html');
+  const el = document.getElementById('log');
+  try {
+    const { log } = await apiGet('/api/sync-log');
+    el.innerHTML = log.length === 0 ? '<p class="subtle">Nog geen controles uitgevoerd.</p>' : `
+      <table class="table" style="margin:0">
+        <thead><tr><th>Wanneer</th><th>Type</th><th>Uren-regels werkdag</th><th>Resultaat</th><th>Mail</th></tr></thead>
+        <tbody>${log.map((l) => `
+          <tr>
+            <td>${fmtDateTime(l.at)}</td>
+            <td>${l.source === 'cron' ? 'Dagelijks' : 'Handmatig'}</td>
+            <td>${l.workday_entries ?? '?'} (${fmtDate(l.workday)})</td>
+            <td>${l.ok ? '<span class="badge badge-green">In orde</span>'
+              : `<span class="badge badge-red">Probleem</span><ul style="margin:.25rem 0 0; padding-left:1.2rem">${l.problems.map((p) => `<li>${escapeHtml(p)}</li>`).join('')}</ul>`}</td>
+            <td>${escapeHtml(l.mail || '—')}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table>`;
+  } catch (err) {
+    el.innerHTML = `<p>${escapeHtml(err.message)}</p>`;
+  }
+</script>
+</body></html>
